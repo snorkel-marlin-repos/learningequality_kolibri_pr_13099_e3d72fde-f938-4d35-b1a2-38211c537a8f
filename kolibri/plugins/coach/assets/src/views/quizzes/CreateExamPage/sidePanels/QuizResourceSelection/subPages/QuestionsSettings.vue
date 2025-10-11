@@ -14,7 +14,6 @@
           :min="1"
           :invalid="questionCount > maxQuestions"
           :invalidText="maxNumberOfQuestions$({ count: maxQuestions })"
-          :disabled="!questionCountIsEditable"
           :showInvalidText="true"
           class="question-textbox"
         />
@@ -29,24 +28,23 @@
           <KIconButton
             icon="minus"
             aria-hidden="true"
-            :disabled="questionCount === 1 || !questionCountIsEditable"
+            :disabled="questionCount === 1"
             @click="questionCount -= 1"
           />
           <span :style="{ color: $themeTokens.fineLine }"> | </span>
           <KIconButton
             icon="plus"
             aria-hidden="true"
-            :disabled="questionCount >= maxQuestions || !questionCountIsEditable"
+            :disabled="questionCount >= maxQuestions"
             @click="questionCount += 1"
           />
         </div>
       </div>
     </div>
     <KCheckbox
-      :checked="isChoosingManually"
+      :checked="settings.isChoosingManually"
       :label="chooseQuestionsManuallyLabel$()"
-      :description="clearSelectionNotice$()"
-      @change="$event => (isChoosingManually = $event)"
+      @change="$emit('update:settings', { ...settings, isChoosingManually: $event })"
     />
   </div>
 
@@ -60,8 +58,6 @@
     displaySectionTitle,
     enhancedQuizManagementStrings,
   } from 'kolibri-common/strings/enhancedQuizManagementStrings';
-  import { searchAndFilterStrings } from 'kolibri-common/strings/searchAndFilterStrings';
-  import { coreStrings } from 'kolibri/uiText/commonCoreStrings';
   import { PageNames } from '../../../../../../constants';
   import { injectQuizCreation } from '../../../../../../composables/useQuizCreation';
 
@@ -82,10 +78,24 @@
         maxNumberOfQuestionsInfo$,
         maxNumberOfQuestions$,
         chooseQuestionsManuallyLabel$,
-        clearSelectionNotice$,
       } = enhancedQuizManagementStrings;
-
       const { activeSection, activeSectionIndex } = injectQuizCreation();
+
+      const invalidSettings = computed(
+        () =>
+          props.settings.questionCount > props.settings.maxQuestions ||
+          props.settings.questionCount < 1,
+      );
+
+      const questionCount = computed({
+        get: () => props.settings.questionCount,
+        set: value => {
+          instance.proxy.$emit('update:settings', {
+            ...props.settings,
+            questionCount: value,
+          });
+        },
+      });
 
       props.setTitle(
         questionsSettingsLabel$({
@@ -94,26 +104,7 @@
       );
       props.setGoBack(null);
 
-      const workingQuestionCount = ref(props.settings.questionCount);
-      const workingIsChoosingManually = ref(Boolean(props.settings.isChoosingManually));
-
-      const invalidSettings = computed(() => {
-        if (workingIsChoosingManually.value) {
-          return false;
-        }
-
-        return (
-          workingQuestionCount.value > props.settings.maxQuestions || workingQuestionCount.value < 1
-        );
-      });
-
       const continueHandler = () => {
-        instance.proxy.$emit('update:settings', {
-          ...props.settings,
-          questionCount: Math.min(workingQuestionCount.value, props.settings.maxQuestions),
-          isChoosingManually: workingIsChoosingManually.value,
-        });
-
         if (!props.isLanding && prevRoute.value) {
           instance.proxy.$router.push(prevRoute.value);
           return;
@@ -122,37 +113,28 @@
           name: PageNames.QUIZ_SELECT_RESOURCES_INDEX,
         });
       };
-
-      const { saveSettingsAction$ } = searchAndFilterStrings;
-      const { continueAction$ } = coreStrings;
-      const continueText = props.isLanding ? continueAction$() : saveSettingsAction$();
-
       onMounted(() => {
         props.setContinueAction({
           handler: continueHandler,
-          text: continueText,
         });
       });
-      watch(invalidSettings, () => {
-        props.setContinueAction({
-          handler: continueHandler,
-          disabled: invalidSettings.value,
-          text: continueText,
-        });
-      });
+      watch(
+        () => props.settings,
+        () => {
+          props.setContinueAction({
+            handler: continueHandler,
+            disabled: invalidSettings.value,
+          });
+        },
+      );
       onUnmounted(() => {
         props.setContinueAction(null);
       });
 
-      const questionCountIsEditable = computed(() => !workingIsChoosingManually.value);
-
       return {
         // eslint-disable-next-line vue/no-unused-properties
         prevRoute,
-        questionCount: workingQuestionCount,
-        isChoosingManually: workingIsChoosingManually,
-        clearSelectionNotice$,
-        questionCountIsEditable,
+        questionCount,
         maxQuestions: computed(() => props.settings.maxQuestions),
         maxNumberOfQuestions$,
         numberOfQuestionsLabel$,

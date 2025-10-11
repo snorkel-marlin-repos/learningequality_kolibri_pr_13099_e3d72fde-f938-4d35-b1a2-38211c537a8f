@@ -565,10 +565,6 @@ export const coreStrings = createTranslator('CommonCoreStrings', {
     message: 'Important: please remember this account information. Write it down if needed.',
     context: 'Helper/information text to remind user to take note of their account information.',
   },
-  quizNotStartedText: {
-    message: 'Quiz not started',
-    context: 'Message displayed to indicate that a quiz has not been started by a learner.',
-  },
 
   // Learning Activities
   all: {
@@ -881,11 +877,6 @@ export const coreStrings = createTranslator('CommonCoreStrings', {
   uncategorized: {
     message: 'Uncategorized',
     context: 'A label to indicate that no category label has been applied to the resource.',
-  },
-
-  otherCategories: {
-    message: 'Other',
-    context: 'A label to indicate that the resource belongs to a category not listed.',
   },
 
   // Resources Needed Categories = {

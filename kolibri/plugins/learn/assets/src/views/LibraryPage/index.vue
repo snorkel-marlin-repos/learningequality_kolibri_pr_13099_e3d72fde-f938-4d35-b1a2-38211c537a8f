@@ -473,9 +473,11 @@
         }
       },
       gridOffset() {
+        const paddingTop =
+          !this.windowIsLarge && (this.isLocalLibraryEmpty || this.deviceId) ? '140px' : '110px';
         return this.isRtl
-          ? { paddingRight: `${this.sidePanelWidth + 24}px` }
-          : { paddingLeft: `${this.sidePanelWidth + 24}px` };
+          ? { paddingRight: `${this.sidePanelWidth + 24}px`, paddingTop }
+          : { paddingLeft: `${this.sidePanelWidth + 24}px`, paddingTop };
       },
       sidePanelWidth() {
         if (
@@ -621,10 +623,11 @@
   }
 
   .filter-button {
-    margin-top: 35px;
+    margin-top: 30px;
   }
 
   .main-grid {
+    padding-top: 110px;
     padding-right: 24px;
     padding-bottom: 96px;
   }

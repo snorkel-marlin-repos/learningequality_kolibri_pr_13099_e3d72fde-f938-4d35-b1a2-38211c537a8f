@@ -172,8 +172,10 @@
           :questions="activeQuestions"
           :selectedQuestions="selectedActiveQuestions"
           :getQuestionContent="question => activeResourceMap[question.exercise_id]"
-          @selectQuestions="addQuestionsToSelection"
-          @deselectQuestions="removeQuestionsFromSelection"
+          :selectAllIsChecked="allQuestionsSelected"
+          :selectAllIsIndeterminate="selectAllIsIndeterminate"
+          @select="toggleQuestionInSelection"
+          @selectAll="selectAllQuestions"
           @error="err => $emit('error', err)"
           @sort="handleQuestionOrderChange"
         >
@@ -262,13 +264,15 @@
       const {
         // Methods
         updateSection,
+        allQuestionsSelected,
+        selectAllIsIndeterminate,
         deleteActiveSelectedQuestions,
         addSection,
         removeSection,
+        selectAllQuestions,
         replacementQuestionPool,
         // Computed
-        addQuestionsToSelection,
-        removeQuestionsFromSelection,
+        toggleQuestionInSelection,
         allSections,
         activeSectionIndex,
         activeSection,
@@ -295,9 +299,11 @@
         deleteConfirmation$,
         questionsDeletedNotification$,
 
-        addQuestionsToSelection,
-        removeQuestionsFromSelection,
+        toggleQuestionInSelection,
+        selectAllQuestions,
         updateSection,
+        allQuestionsSelected,
+        selectAllIsIndeterminate,
         deleteActiveSelectedQuestions,
         addSection,
         removeSection,
