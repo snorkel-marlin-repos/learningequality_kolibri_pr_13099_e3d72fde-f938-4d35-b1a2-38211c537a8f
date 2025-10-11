@@ -30,7 +30,7 @@
     <div
       id="main"
       class="main-wrapper"
-      :style="[wrapperStyles, paddingTop]"
+      :style="wrapperStyles"
     >
       <slot></slot>
     </div>
@@ -71,9 +71,10 @@
     },
     mixins: [commonCoreStrings],
     setup() {
-      const { windowIsSmall } = useKResponsiveWindow();
+      const { windowBreakpoint, windowIsSmall } = useKResponsiveWindow();
       const { isAppContext } = useUser();
       return {
+        windowBreakpoint,
         windowIsSmall,
         isAppContext,
       };
@@ -101,7 +102,7 @@
     },
     data() {
       return {
-        appBarHeight: 124,
+        appBarHeight: 0,
         navShown: false,
         lastScrollTop: 0,
         hideAppBars: true,
@@ -126,16 +127,13 @@
             backgroundColor: this.$themePalette.grey.v_100,
             paddingLeft: this.paddingLeftRight,
             paddingRight: this.paddingLeftRight,
+            paddingTop: this.appBarHeight + this.paddingTop + 'px',
             paddingBottom: '72px',
             marginTop: 0,
           };
       },
       paddingTop() {
-        const extraPadding = this.isAppContext ? 0 : 5;
-        const totalPadding = this.appBarHeight + extraPadding;
-        return {
-          paddingTop: `${totalPadding}px`,
-        };
+        return this.isAppContext ? 0 : 4;
       },
       paddingLeftRight() {
         return this.isAppContext || this.windowIsSmall ? '8px' : '32px';
@@ -148,18 +146,20 @@
         return show;
       },
     },
-    beforeUpdate() {
-      // Update appBarHeight after AppBar is rerendered and updated
-      this.updateAppBarHeight();
+    watch: {
+      windowBreakpoint() {
+        //Update the the app bar height at every breakpoint
+        this.appBarHeight = this.$refs.appBar.$el.scrollHeight || 0;
+      },
     },
     mounted() {
-      this.updateAppBarHeight();
+      this.$nextTick(() => {
+        this.appBarHeight = this.$refs.appBar.$el.scrollHeight || 0;
+      });
       this.addScrollListener();
-      window.addEventListener('resize', this.updateAppBarHeight);
     },
-    beforeDestroy() {
+    beforeUnmount() {
       this.removeScrollListener();
-      window.removeEventListener('resize', this.updateAppBarHeight);
     },
     methods: {
       addScrollListener() {
@@ -189,10 +189,6 @@
           this.throttledHandleScroll.cancel();
           this.throttledHandleScroll = null;
         }
-      },
-      updateAppBarHeight() {
-        // Update the app bar height when window is resized
-        this.appBarHeight = this.$refs.appBar.$el.scrollHeight || 124;
       },
     },
   };

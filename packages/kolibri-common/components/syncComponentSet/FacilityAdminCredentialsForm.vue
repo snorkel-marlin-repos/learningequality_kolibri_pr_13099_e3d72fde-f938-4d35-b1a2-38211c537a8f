@@ -1,6 +1,6 @@
 <template>
 
-  <form @keydown.enter="submitForm">
+  <form>
     <p
       v-if="singleFacility && facility.name"
       class="facility-name"
@@ -86,10 +86,6 @@
         type: Boolean,
         default: false,
       },
-      handleSubmit: {
-        type: Function,
-        default: () => {},
-      },
     },
     data() {
       return {
@@ -155,11 +151,6 @@
             this.$refs.password.focus();
           }
         });
-      },
-      submitForm() {
-        if (this.handleSubmit) {
-          this.handleSubmit();
-        }
       },
     },
     $trs: {

@@ -51,7 +51,7 @@
             </template>
           </KButton>
           <KButton
-            :text="coreString('otherCategories')"
+            :text="coreString('uncategorized')"
             class="category-button"
             :class="$computedClass({ ':hover': { background: selectedHighlightColor } })"
             :style="{
@@ -59,15 +59,7 @@
             }"
             appearance="flat-button"
             @click="noCategories"
-          >
-            <template #icon>
-              <KIcon
-                class="category-icon"
-                icon="optionsCircle"
-                :color="$themeTokens.primary"
-              />
-            </template>
-          </KButton>
+          />
         </template>
       </AccordionItem>
       <AccordionItem
@@ -212,7 +204,7 @@
         type: Object,
         required: true,
         validator(value) {
-          const inputKeys = ['accessibility_labels', 'languages', 'grade_levels'];
+          const inputKeys = ['channels', 'accessibility_labels', 'languages', 'grade_levels'];
           return inputKeys.every(k => Object.prototype.hasOwnProperty.call(value, k));
         },
       },
@@ -338,16 +330,9 @@
         // Takes the dot separated category value and checks if it is active
         return this.activeCategories.some(k => k.includes(categoryValue));
       },
-      categoryIcon(category) {
-        if (category === 'WORK') {
-          return 'skillsResource';
-        } else if (category === 'FOUNDATIONS') {
-          return 'basicSkillsResource';
-        }
-        // for those with a clearer 1:1 match with the category and icon
-        else {
-          return camelCase(category) + 'Resource';
-        }
+      categoryIcon() {
+        // TODO Add icons to KDS then use them
+        return 'categories';
       },
     },
     $trs: {
@@ -416,8 +401,6 @@
     position: absolute;
     top: 50%;
     left: 0.5em;
-    width: 32px;
-    height: 32px;
     transform: translateY(-50%);
   }
 
@@ -432,7 +415,8 @@
     // Ensure the child KIcons' absolute positioning anchors to this button
     position: relative;
     width: 100%;
-    padding: 0.25em 0.5em 0.25em 3.5em;
+    // 0.5em around except on the right where the category icon is
+    padding: 0 0.5em 0 2.25em;
     font-weight: normal;
     text-align: left;
     // KButton text formatting overrides

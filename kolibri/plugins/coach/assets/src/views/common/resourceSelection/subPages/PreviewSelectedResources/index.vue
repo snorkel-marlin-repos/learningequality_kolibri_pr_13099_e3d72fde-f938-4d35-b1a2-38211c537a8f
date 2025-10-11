@@ -3,37 +3,37 @@
   <div>
     <KCircularLoader v-if="loading && !contentNode" />
     <div v-else>
-      <div
-        v-if="target === SelectionTarget.LESSON"
-        class="channel-header"
-      >
+      <div class="channel-header">
         <p>
-          {{ selectFromChannels$() }}
+          {{ coreString('selectFromChannels') }}
         </p>
-        <ResourceActionButton
-          :isSelected="isSelected"
-          :isActionDisabled="isActionDisabled"
-          @addResource="handleAddResource"
-          @removeResource="handleRemoveResource"
-        />
-      </div>
-      <QuizResourceSelectionHeader
-        v-if="target === SelectionTarget.QUIZ"
-        hideSearch
-        :settings="settings"
-      >
-        <template
-          v-if="!settings.isChoosingManually"
-          #actions
-        >
-          <ResourceActionButton
-            :isSelected="isSelected"
-            :isActionDisabled="isActionDisabled"
-            @addResource="handleAddResource"
-            @removeResource="handleRemoveResource"
+
+        <div class="d-flex-center">
+          <span
+            v-if="isSelected"
+            class="mr-16"
+          >
+            <KIcon icon="onDevice" />
+            {{ addedIndicator$() }}
+          </span>
+
+          <KButton
+            v-if="isSelected"
+            :text="coreString('removeAction')"
+            :primary="true"
+            :disabled="isActionDisabled"
+            @click="handleRemoveResource()"
           />
-        </template>
-      </QuizResourceSelectionHeader>
+          <KButton
+            v-else
+            :text="addText$()"
+            :primary="false"
+            :disabled="isActionDisabled"
+            @click="handleAddResource()"
+          />
+        </div>
+      </div>
+
       <ResourceSelectionBreadcrumbs
         v-if="ancestors.length"
         :ancestors="[...ancestors, contentNode]"
@@ -41,7 +41,7 @@
         :topicsLink="topicsLink"
       />
 
-      <h2 class="resource-title">
+      <h2>
         <KLabeledIcon :label="contentNode.kind">
           <template #icon>
             <LearningActivityIcon :kind="learningActivities" />
@@ -52,38 +52,10 @@
         </KLabeledIcon>
       </h2>
 
-      <div
-        v-if="target === SelectionTarget.QUIZ"
-        class="update-settings-container"
-        :style="{
-          backgroundColor: $themePalette.grey.v_100,
-        }"
-      >
-        <KCheckbox
-          :checked="workingIsChoosingManually"
-          :label="chooseQuestionsManuallyLabel$()"
-          :description="clearSelectionNotice$()"
-          @change="$event => (workingIsChoosingManually = $event)"
-        />
-        <KButton
-          class="no-shink"
-          appearance="flat-button"
-          :text="saveSettingsAction$()"
-          :disabled="isSaveSettingsDisabled"
-          @click="saveSettings"
-        />
-      </div>
-
-      <QuestionsAccordion
+      <PreviewExercise
         v-if="isExercise"
+        :contentNode="contentNode"
         :questions="exerciseQuestions"
-        :getQuestionContent="() => contentNode"
-        :isSelectable="!!settings?.isChoosingManually"
-        :maxSelectableQuestions="settings?.questionCount"
-        :selectedQuestions="selectedQuestionItems"
-        :unselectableQuestionItems="unselectableQuestionItems"
-        @selectQuestions="handleSelectQuestions"
-        @deselectQuestions="handleDeselectQuestionss"
       />
 
       <PreviewContent
@@ -101,32 +73,29 @@
 
 <script>
 
-  import { getCurrentInstance, onMounted, ref, computed } from 'vue';
-  import { ContentNodeKinds } from 'kolibri/constants';
-  import { coreStrings } from 'kolibri/uiText/commonCoreStrings';
+  import { getCurrentInstance, onMounted, ref } from 'vue';
+  import commonCoreStrings from 'kolibri/uiText/commonCoreStrings';
   import { enhancedQuizManagementStrings } from 'kolibri-common/strings/enhancedQuizManagementStrings.js';
   import LearningActivityIcon from 'kolibri-common/components/ResourceDisplayAndSearch/LearningActivityIcon.vue';
-  import { searchAndFilterStrings } from 'kolibri-common/strings/searchAndFilterStrings.js';
+  import { ContentNodeKinds } from 'kolibri/constants';
+  import { searchAndFilterStrings } from 'kolibri-common/strings/searchAndFilterStrings';
   import { SelectionTarget } from '../../contants.js';
   import { coachStrings } from '../../../commonCoachStrings.js';
   import { PageNames } from '../../../../../constants/index.js';
-  import QuizResourceSelectionHeader from '../../QuizResourceSelectionHeader.vue';
   import ResourceSelectionBreadcrumbs from '../../../../lessons/LessonResourceSelectionPage/SearchTools/ResourceSelectionBreadcrumbs.vue';
   import useFetchContentNode from '../../../../../composables/useFetchContentNode';
-  import QuestionsAccordion from '../../../QuestionsAccordion.vue';
   import PreviewContent from './PreviewContent';
-  import ResourceActionButton from './ResourceActionButton.vue';
+  import PreviewExercise from './PreviewExercise.vue';
 
   export default {
     name: 'PreviewSelectedResources',
     components: {
       PreviewContent,
-      QuestionsAccordion,
+      PreviewExercise,
       LearningActivityIcon,
-      ResourceActionButton,
-      QuizResourceSelectionHeader,
       ResourceSelectionBreadcrumbs,
     },
+    mixins: [commonCoreStrings],
     setup(props) {
       const prevRoute = ref(null);
       const instance = getCurrentInstance();
@@ -136,13 +105,10 @@
         props.contentId,
       );
       const { manageLessonResourcesTitle$ } = coachStrings;
-      const { selectFromChannels$ } = coreStrings;
-      const {
-        selectResourcesDescription$,
-        selectPracticeQuizLabel$,
-        chooseQuestionsManuallyLabel$,
-        clearSelectionNotice$,
-      } = enhancedQuizManagementStrings;
+      const { selectResourcesDescription$, selectPracticeQuizLabel$ } =
+        enhancedQuizManagementStrings;
+
+      const { addText$, addedIndicator$ } = searchAndFilterStrings;
 
       const getTitle = () => {
         if (props.target === SelectionTarget.LESSON) {
@@ -168,42 +134,23 @@
         });
       };
 
-      const workingIsChoosingManually = ref(props.settings?.isChoosingManually);
-      const saveSettings = () => {
-        instance.proxy.$emit('update:settings', {
-          ...props.settings,
-          isChoosingManually: workingIsChoosingManually.value,
-        });
-      };
-      const isSaveSettingsDisabled = computed(() => {
-        return workingIsChoosingManually.value === props.settings?.isChoosingManually;
-      });
-
       onMounted(() => {
         if (!props.contentId) {
           redirectBack();
         }
       });
 
-      const { saveSettingsAction$ } = searchAndFilterStrings;
-
       return {
         contentNode,
         ancestors,
         questions,
         loading,
-        SelectionTarget,
         redirectBack,
         // eslint-disable-next-line vue/no-unused-properties
         prevRoute,
+        addText$,
+        addedIndicator$,
         exerciseQuestions,
-        workingIsChoosingManually,
-        isSaveSettingsDisabled,
-        clearSelectionNotice$,
-        saveSettings,
-        saveSettingsAction$,
-        selectFromChannels$,
-        chooseQuestionsManuallyLabel$,
       };
     },
     props: {
@@ -223,20 +170,7 @@
         type: Array,
         required: true,
       },
-      /**
-       * Array of resource ids that already belongs to the quiz,
-       * and should not be selectable.
-       */
       unselectableResourceIds: {
-        type: Array,
-        required: false,
-        default: null,
-      },
-      /**
-       * Array of question ids that already belongs to the quiz,
-       * and should not be selectable.
-       */
-      unselectableQuestionItems: {
         type: Array,
         required: false,
         default: null,
@@ -270,14 +204,6 @@
         required: false,
         default: null,
       },
-      /**
-       * Array of selected questions from the manual workflow.
-       */
-      selectedQuestions: {
-        type: Array,
-        required: false,
-        default: () => [],
-      },
     },
     computed: {
       isSelected() {
@@ -293,7 +219,7 @@
         if (this.disabled) {
           return true;
         }
-        return !!this.unselectableResourceIds?.includes(this.contentId);
+        return this.unselectableResourceIds?.includes(this.contentId);
       },
       channelsLink() {
         return {
@@ -311,9 +237,6 @@
       },
       isExercise() {
         return this.contentNode.kind === ContentNodeKinds.EXERCISE;
-      },
-      selectedQuestionItems() {
-        return this.selectedQuestions.map(q => q.item);
       },
     },
     beforeRouteEnter(to, from, next) {
@@ -344,15 +267,6 @@
           },
         };
       },
-      handleSelectQuestions(questionsItem) {
-        //Map the string of questionids to actual question object
-        const questions = questionsItem.map(q => this.exerciseQuestions.find(eq => eq.item === q));
-        this.$emit('selectQuestions', questions, this.contentNode);
-      },
-      handleDeselectQuestionss(questionsItem) {
-        const questions = questionsItem.map(q => this.exerciseQuestions.find(eq => eq.item === q));
-        this.$emit('deselectQuestions', questions);
-      },
     },
   };
 
@@ -371,20 +285,13 @@
     font-weight: 600;
   }
 
-  .update-settings-container {
+  .mr-16 {
+    margin-right: 16px;
+  }
+
+  .d-flex-center {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    padding: 16px;
-    margin-bottom: 24px;
-  }
-
-  .no-shink {
-    flex-shrink: 0;
-  }
-
-  .resource-title {
-    margin: 25px 0;
   }
 
 </style>
